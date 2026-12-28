@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "updated_at": "2026-12-28T10:35:00Z",
+  "updated_at": "2026-12-28T11:03:00Z",
   "kill_switch": false,
   "studio": {
     "name": "StudioHQ",
@@ -25,7 +25,7 @@
     "title": "Solar Drift 3D",
     "genre": "1:1 Metric 3D Hover-Racer",
     "phase": "qa_release",
-    "repo": "studiohq-games/solar-drift-3d",
+    "repo": "bajnok84/studiohq-android-3d",
     "package_id": "com.studiohq.solardrift3d",
     "target_fps": 60,
     "target_sdk": 35,
@@ -45,8 +45,8 @@
       "name": "Igazgatói Iroda",
       "role": "Producer & Orchestrator",
       "model_tier": "reasoning",
-      "status": "ready",
-      "telemetry_status": "PASS_LOCAL_DISCONNECTED",
+      "status": "review",
+      "telemetry_status": "PASS",
       "desk_position": {
         "col": 0,
         "row": 0
@@ -59,12 +59,17 @@
         "studio_state.schema.json",
         "README.md"
       ],
-      "current_task": null,
+      "current_task": {
+        "issue_number": null,
+        "title": "Sync studio_state.json with live GitHub repository bajnok84/studiohq-android-3d & CI",
+        "branch": "feat/room-01-repo-sync",
+        "started_at": "2026-12-28T11:02:00Z"
+      },
       "active_pr": null,
       "preview_artifact": {
         "type": "html",
         "path": "docs/virtual_office.html",
-        "caption": "Zero-Trust Architectural Spatial Office Command Center & Wave 1-3 Contracts"
+        "caption": "Zero-Trust Architectural Spatial Office Command Center synced to bajnok84/studiohq-android-3d"
       },
       "metrics": {
         "docs_files": 4,
@@ -72,18 +77,19 @@
         "wave": "wave_3_of_3",
         "optical_standard_codified": true,
         "schema_validated": true,
-        "remote_git_status": "DISCONNECTED"
+        "main_commit_sha": "6daf389bd5d617e7c8979d3bf87819ce858951c8",
+        "remote_git_status": "PASS"
       },
       "recent_log": [
         {
-          "ts": "2026-12-28T01:45:00Z",
-          "level": "pass",
-          "message": "Wave 1/3: studio_state.schema.json lane hozzáadva, anti-toy optikai PBR + v1.1 export + SECURITY_ASSURANCE_REPORT séma és Zero-Trust Spatial Office kész."
-        },
-        {
           "ts": "2026-12-28T10:35:00Z",
           "level": "pass",
-          "message": "Wave 3/3 Step 3: studio_state.json szinkronizálva a gépi QA-metrikákkal (258/258 teszt, 35583922 B aláírt Debug APK, PASS_LOCAL_DISCONNECTED)."
+          "message": "Wave 3/3 Step 3: studio_state.json szinkronizálva a helyi 12-kapus QA-metrikákkal."
+        },
+        {
+          "ts": "2026-12-28T11:03:00Z",
+          "level": "pass",
+          "message": "INDÍT Step 2: bajnok84/studiohq-android-3d élő repo, main SHA 6daf389b, CI #52280602516, build-1 Release és SLSA #87822083 rögzítve (feat/room-01-repo-sync PR)."
         }
       ]
     },
@@ -127,9 +133,9 @@
       },
       "recent_log": [
         {
-          "ts": "2026-12-28T10:34:02Z",
+          "ts": "2026-12-28T11:00:27Z",
           "level": "pass",
-          "message": "Wave 2/3 hitelesítve: AgX tonemap_mode=4, 1 shadow DirectionalLight3D (2 kaszkád, 2048 atlas), 1K CC0 HDRI és 13/13 SPDX+SHA256 licencsor PASS."
+          "message": "GitHub Actions CI (#52280602516) hitelesítve: AgX tonemap_mode=4, 1 shadow DirectionalLight3D (2 kaszkád, 2048), 1K CC0 HDRI és 13/13 SPDX+SHA256 licencsor PASS."
         }
       ]
     },
@@ -172,9 +178,9 @@
       },
       "recent_log": [
         {
-          "ts": "2026-12-28T10:34:02Z",
+          "ts": "2026-12-28T11:00:27Z",
           "level": "pass",
-          "message": "Wave 2/3 hitelesítve: 17 Albedo (sRGB 30-240/245), 17 NormalGL, 17 3-csatornás ORM és 52 KTX2 compress/mode=2 import PASS (0 NormalDX)."
+          "message": "GitHub Actions CI (#52280602516) hitelesítve: 17 Albedo (sRGB 30-240/245), 17 NormalGL, 17 3-csatornás ORM és 52 KTX2 compress/mode=2 import PASS."
         }
       ]
     },
@@ -213,9 +219,9 @@
       },
       "recent_log": [
         {
-          "ts": "2026-12-28T10:34:02Z",
+          "ts": "2026-12-28T11:00:27Z",
           "level": "pass",
-          "message": "Wave 2/3 hitelesítve: 3 db 1:1 metrikus .glb (LOD0/LOD1/LOD2, NORMAL/TEXCOORD_0/TANGENT, 10-csontos rig, 5796 tris, glb_manifest SHA-256 PASS)."
+          "message": "GitHub Actions CI (#52280602516) hitelesítve: 3 db 1:1 metrikus .glb (LOD0/LOD1/LOD2, NORMAL/TEXCOORD_0/TANGENT, 10-csontos rig, 5796 tris, SHA-256 PASS)."
         }
       ]
     },
@@ -257,9 +263,9 @@
       },
       "recent_log": [
         {
-          "ts": "2026-12-28T10:32:40Z",
+          "ts": "2026-12-28T11:00:27Z",
           "level": "pass",
-          "message": "Wave 3/3 Step 1 hitelesítve: 2-képkockás shader_warmup.tscn, Safe Area 0-osztás védelem (48px gombok), 45-52° vFOV, gdlint/gdformat 0 hiba."
+          "message": "GitHub Actions CI (#52280602516) hitelesítve: 2-képkockás shader_warmup.tscn, Safe Area 0-osztás védelem (48px gombok), 45-52° vFOV, gdlint/gdformat 0 hiba."
         }
       ]
     },
@@ -271,7 +277,7 @@
       "role": "Independent Verifier & Release",
       "model_tier": "reasoning+ci",
       "status": "ready",
-      "telemetry_status": "PASS_LOCAL_DISCONNECTED",
+      "telemetry_status": "PASS",
       "desk_position": {
         "col": 2,
         "row": 1
@@ -288,7 +294,7 @@
       "preview_artifact": {
         "type": "report",
         "path": "build/qa/SECURITY_ASSURANCE_REPORT.json",
-        "caption": "12-Gate Zero-Trust QA & Optical PBR Assurance Report (PASS_LOCAL_DISCONNECTED)"
+        "caption": "Live 3-Job CI, SLSA Attestation (#87822083), Obtainium Release build-1 & Assurance Report"
       },
       "metrics": {
         "jdk_version": 17,
@@ -301,34 +307,39 @@
         "asset_gate_errors": 0,
         "asset_gate_warnings": 0,
         "pinned_github_actions": 8,
+        "ci_run_id": 52280602516,
+        "main_commit_sha": "6daf389bd5d617e7c8979d3bf87819ce858951c8",
+        "release_tag": "build-1",
         "apk_bytes": 35583922,
-        "apk_sha256": "864bef4cf3b793910cb1803bfaf29a549ccb3e86e4ed6517d0eaf5d2423ab23a",
+        "apk_sha256": "3e72e811f1032c426da122b8a423bcd7cfdb3b37877a9bc0f3c789183611207a",
         "apksigner_verified": true,
         "sbom_format": "CycloneDX",
-        "overall_verdict": "PASS_LOCAL_DISCONNECTED",
-        "slsa_provenance": "DISCONNECTED",
+        "sbom_sha256": "9a8cedb9ca0e76ad577632c862019f3aa78e019e0db711db3d734c037fdb13ce",
+        "slsa_provenance": "PASS",
+        "slsa_attestation_id": 87822083,
+        "branch_protection_main": true,
         "release_apk_aab_gradle": "UNVERIFIED",
         "device_60fps_profiling": "UNVERIFIED"
       },
       "recent_log": [
         {
-          "ts": "2026-12-28T10:34:02Z",
+          "ts": "2026-12-28T11:00:27Z",
           "level": "pass",
-          "message": "Wave 3/3 Step 2: 12-kapus QA PASS_LOCAL_DISCONNECTED (258/258 teszt, 21/21 szabály, 8 SHA-pinnelt Action, 35583922 B aláírt APK, CycloneDX SBOM)."
+          "message": "Élő 3-jobos GitHub Actions CI (#52280602516) 100% ZÖLD: build-1 Release APK (35583922 B), CycloneDX SBOM, SLSA #87822083 és main ágvédelem aktív."
         }
       ]
     }
   ],
   "pipeline": {
-    "last_run_status": "PASS_LOCAL_DISCONNECTED",
-    "last_run_at": "2026-12-28T10:34:02Z",
-    "github_ci_status": "DISCONNECTED",
+    "last_run_status": "PASS",
+    "last_run_at": "2026-12-28T11:00:27Z",
+    "github_ci_status": "PASS",
     "asset_gate_status": "PASS",
     "asset_gate_pass": true,
     "optical_gate_status": "PASS",
     "security_assurance_status": "PASS_LOCAL_DISCONNECTED",
     "security_assurance_report_path": "build/qa/SECURITY_ASSURANCE_REPORT.json",
-    "debug_apk_url": null,
+    "debug_apk_url": "https://github.com/bajnok84/studiohq-android-3d/releases/download/build-1/StudioHQ-debug.apk",
     "release_apk_url": null,
     "aab_ready": false
   }
