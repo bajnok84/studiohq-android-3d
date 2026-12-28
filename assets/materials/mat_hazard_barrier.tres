@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "mat_hazard_barrier"
+albedo_color = Color(0.678431, 0.352941, 0.203922, 1)
+metallic = 0.0
+roughness = 0.78
+emission_enabled = false

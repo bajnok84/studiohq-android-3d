@@ -1,0 +1,335 @@
+{
+  "schema_version": "1.1.0",
+  "updated_at": "2026-12-28T10:35:00Z",
+  "kill_switch": false,
+  "studio": {
+    "name": "StudioHQ",
+    "org_slug": "studiohq-games",
+    "package_prefix": "com.studiohq",
+    "engine_version": "4.7.2-stable",
+    "license_policy": [
+      "CC0-1.0",
+      "MIT",
+      "Apache-2.0",
+      "BSD-3-Clause",
+      "Zlib"
+    ],
+    "optical_standard": "human_eye_pbr_agx_1to1_metric",
+    "cc0_pbr_sources": [
+      "Poly Haven",
+      "ambientCG"
+    ]
+  },
+  "active_project": {
+    "id": "solar_drift_3d",
+    "title": "Solar Drift 3D",
+    "genre": "1:1 Metric 3D Hover-Racer",
+    "phase": "qa_release",
+    "repo": "studiohq-games/solar-drift-3d",
+    "package_id": "com.studiohq.solardrift3d",
+    "target_fps": 60,
+    "target_sdk": 35,
+    "scale_standard": "1u = 1m",
+    "tonemap_mode": 4,
+    "camera_vfov_range_deg": [
+      42,
+      48
+    ],
+    "camera_boost_vfov_max_deg": 52
+  },
+  "rooms": [
+    {
+      "id": "room_01_director",
+      "order": 1,
+      "label": "room:director",
+      "name": "Igazgatói Iroda",
+      "role": "Producer & Orchestrator",
+      "model_tier": "reasoning",
+      "status": "ready",
+      "telemetry_status": "PASS_LOCAL_DISCONNECTED",
+      "desk_position": {
+        "col": 0,
+        "row": 0
+      },
+      "lane_globs": [
+        "docs/**",
+        "AGENTS.md",
+        "STUDIO_BIBLE.md",
+        "studio_state.json",
+        "studio_state.schema.json",
+        "README.md"
+      ],
+      "current_task": null,
+      "active_pr": null,
+      "preview_artifact": {
+        "type": "html",
+        "path": "docs/virtual_office.html",
+        "caption": "Zero-Trust Architectural Spatial Office Command Center & Wave 1-3 Contracts"
+      },
+      "metrics": {
+        "docs_files": 4,
+        "schema_files": 2,
+        "wave": "wave_3_of_3",
+        "optical_standard_codified": true,
+        "schema_validated": true,
+        "remote_git_status": "DISCONNECTED"
+      },
+      "recent_log": [
+        {
+          "ts": "2026-12-28T01:45:00Z",
+          "level": "pass",
+          "message": "Wave 1/3: studio_state.schema.json lane hozzáadva, anti-toy optikai PBR + v1.1 export + SECURITY_ASSURANCE_REPORT séma és Zero-Trust Spatial Office kész."
+        },
+        {
+          "ts": "2026-12-28T10:35:00Z",
+          "level": "pass",
+          "message": "Wave 3/3 Step 3: studio_state.json szinkronizálva a gépi QA-metrikákkal (258/258 teszt, 35583922 B aláírt Debug APK, PASS_LOCAL_DISCONNECTED)."
+        }
+      ]
+    },
+    {
+      "id": "room_02_world",
+      "order": 2,
+      "label": "room:world",
+      "name": "Világ- és Háttérszoba",
+      "role": "Environment & Level Artist",
+      "model_tier": "worker",
+      "status": "ready",
+      "telemetry_status": "PASS",
+      "desk_position": {
+        "col": 1,
+        "row": 0
+      },
+      "lane_globs": [
+        "scenes/levels/**",
+        "assets/environment/**",
+        "assets/hdri/**",
+        "assets/third_party/polyhaven/**",
+        "assets/third_party/ambientcg/**",
+        "assets/third_party/THIRD_PARTY_LICENSES.md"
+      ],
+      "current_task": null,
+      "active_pr": null,
+      "preview_artifact": {
+        "type": "scene",
+        "path": "scenes/levels/main_sandbox.tscn",
+        "caption": "1:1 Metric MainSandbox, AgX photoreal_outdoor_env.tres & CC0 1K HDRI"
+      },
+      "metrics": {
+        "level_scenes": 1,
+        "environment_files": 1,
+        "hdri_files": 1,
+        "tonemap_mode": 4,
+        "shadow_lights": 1,
+        "shadow_atlas": 2048,
+        "license_rows_verified": 13,
+        "optical_gate": "PASS"
+      },
+      "recent_log": [
+        {
+          "ts": "2026-12-28T10:34:02Z",
+          "level": "pass",
+          "message": "Wave 2/3 hitelesítve: AgX tonemap_mode=4, 1 shadow DirectionalLight3D (2 kaszkád, 2048 atlas), 1K CC0 HDRI és 13/13 SPDX+SHA256 licencsor PASS."
+        }
+      ]
+    },
+    {
+      "id": "room_03_lighting",
+      "order": 3,
+      "label": "room:lighting",
+      "name": "Fény-, Shader- és VFX Szoba",
+      "role": "Lighting & Tech Artist",
+      "model_tier": "worker",
+      "status": "ready",
+      "telemetry_status": "PASS",
+      "desk_position": {
+        "col": 2,
+        "row": 0
+      },
+      "lane_globs": [
+        "assets/shaders/**",
+        "assets/materials/**",
+        "assets/vfx/**",
+        "assets/third_party/pbr_textures/**"
+      ],
+      "current_task": null,
+      "active_pr": null,
+      "preview_artifact": {
+        "type": "shader",
+        "path": "assets/materials/mat_concrete_raw.tres",
+        "caption": "sRGB 30-240 PBR Materials, NormalGL+ORM+KTX2 (52 .png.import verified) & Restrained VFX"
+      },
+      "metrics": {
+        "shader_files": 3,
+        "material_files": 8,
+        "vfx_scenes": 2,
+        "pbr_texture_files": 9,
+        "textures_checked": 53,
+        "albedo_srgb_checked": 17,
+        "ktx2_imports_verified": 52,
+        "normal_dx_violations": 0,
+        "optical_gate": "PASS"
+      },
+      "recent_log": [
+        {
+          "ts": "2026-12-28T10:34:02Z",
+          "level": "pass",
+          "message": "Wave 2/3 hitelesítve: 17 Albedo (sRGB 30-240/245), 17 NormalGL, 17 3-csatornás ORM és 52 KTX2 compress/mode=2 import PASS (0 NormalDX)."
+        }
+      ]
+    },
+    {
+      "id": "room_04_3d_anim",
+      "order": 4,
+      "label": "room:3d-anim",
+      "name": "3D Karakter- és Animációs Stúdió",
+      "role": "3D Rigger & Animator",
+      "model_tier": "worker",
+      "status": "ready",
+      "telemetry_status": "PASS",
+      "desk_position": {
+        "col": 0,
+        "row": 1
+      },
+      "lane_globs": [
+        "assets/characters/**",
+        "assets/animations/**",
+        "tools/glb_pipeline/**"
+      ],
+      "current_task": null,
+      "active_pr": null,
+      "preview_artifact": {
+        "type": "glb",
+        "path": "assets/characters/articulated_unit_rig.glb",
+        "caption": "3 1:1 Metric glTF 2.0 Assets (LOD0/LOD1/LOD2, 10-bone articulated rig, SHA-256 verified)"
+      },
+      "metrics": {
+        "glb_files": 3,
+        "hero_triangles": 5796,
+        "hero_bones": 10,
+        "animation_clips": 2,
+        "lod_levels": "LOD0/LOD1/LOD2",
+        "lod_gate": "PASS"
+      },
+      "recent_log": [
+        {
+          "ts": "2026-12-28T10:34:02Z",
+          "level": "pass",
+          "message": "Wave 2/3 hitelesítve: 3 db 1:1 metrikus .glb (LOD0/LOD1/LOD2, NORMAL/TEXCOORD_0/TANGENT, 10-csontos rig, 5796 tris, glb_manifest SHA-256 PASS)."
+        }
+      ]
+    },
+    {
+      "id": "room_05_gameplay",
+      "order": 5,
+      "label": "room:gameplay",
+      "name": "Mérnöki & UI Szoba",
+      "role": "Gameplay, Physics & App Dev",
+      "model_tier": "worker",
+      "status": "ready",
+      "telemetry_status": "PASS",
+      "desk_position": {
+        "col": 1,
+        "row": 1
+      },
+      "lane_globs": [
+        "scripts/**",
+        "scenes/gameplay/**",
+        "scenes/ui/**",
+        "project.godot"
+      ],
+      "current_task": null,
+      "active_pr": null,
+      "preview_artifact": {
+        "type": "scene",
+        "path": "scenes/ui/shader_warmup.tscn",
+        "caption": "2-Frame PSO Warm-Up, Safe Area Guard (48px targets), 45-52 deg Optics & Jolt Physics"
+      },
+      "metrics": {
+        "gd_scripts": 9,
+        "gameplay_scenes": 4,
+        "ui_files": 3,
+        "physics_engine": "Jolt Physics",
+        "base_camera_fov_deg": 45.0,
+        "boost_camera_fov_deg": 52.0,
+        "gdlint_errors": 0,
+        "camera_vfov_gate": "PASS"
+      },
+      "recent_log": [
+        {
+          "ts": "2026-12-28T10:32:40Z",
+          "level": "pass",
+          "message": "Wave 3/3 Step 1 hitelesítve: 2-képkockás shader_warmup.tscn, Safe Area 0-osztás védelem (48px gombok), 45-52° vFOV, gdlint/gdformat 0 hiba."
+        }
+      ]
+    },
+    {
+      "id": "room_06_qa_release",
+      "order": 6,
+      "label": "room:qa",
+      "name": "QA Labor & Kiadási Dokk",
+      "role": "Independent Verifier & Release",
+      "model_tier": "reasoning+ci",
+      "status": "ready",
+      "telemetry_status": "PASS_LOCAL_DISCONNECTED",
+      "desk_position": {
+        "col": 2,
+        "row": 1
+      },
+      "lane_globs": [
+        ".github/workflows/**",
+        "tests/**",
+        "tools/qa/**",
+        "tools/check_mobile_assets.py",
+        "export_presets.cfg"
+      ],
+      "current_task": null,
+      "active_pr": null,
+      "preview_artifact": {
+        "type": "report",
+        "path": "build/qa/SECURITY_ASSURANCE_REPORT.json",
+        "caption": "12-Gate Zero-Trust QA & Optical PBR Assurance Report (PASS_LOCAL_DISCONNECTED)"
+      },
+      "metrics": {
+        "jdk_version": 17,
+        "godot_version": "4.7.2-stable",
+        "test_scripts": 1,
+        "tests_passed": 258,
+        "tests_failed": 0,
+        "regression_rules_passed": 21,
+        "files_scanned": 201,
+        "asset_gate_errors": 0,
+        "asset_gate_warnings": 0,
+        "pinned_github_actions": 8,
+        "apk_bytes": 35583922,
+        "apk_sha256": "864bef4cf3b793910cb1803bfaf29a549ccb3e86e4ed6517d0eaf5d2423ab23a",
+        "apksigner_verified": true,
+        "sbom_format": "CycloneDX",
+        "overall_verdict": "PASS_LOCAL_DISCONNECTED",
+        "slsa_provenance": "DISCONNECTED",
+        "release_apk_aab_gradle": "UNVERIFIED",
+        "device_60fps_profiling": "UNVERIFIED"
+      },
+      "recent_log": [
+        {
+          "ts": "2026-12-28T10:34:02Z",
+          "level": "pass",
+          "message": "Wave 3/3 Step 2: 12-kapus QA PASS_LOCAL_DISCONNECTED (258/258 teszt, 21/21 szabály, 8 SHA-pinnelt Action, 35583922 B aláírt APK, CycloneDX SBOM)."
+        }
+      ]
+    }
+  ],
+  "pipeline": {
+    "last_run_status": "PASS_LOCAL_DISCONNECTED",
+    "last_run_at": "2026-12-28T10:34:02Z",
+    "github_ci_status": "DISCONNECTED",
+    "asset_gate_status": "PASS",
+    "asset_gate_pass": true,
+    "optical_gate_status": "PASS",
+    "security_assurance_status": "PASS_LOCAL_DISCONNECTED",
+    "security_assurance_report_path": "build/qa/SECURITY_ASSURANCE_REPORT.json",
+    "debug_apk_url": null,
+    "release_apk_url": null,
+    "aab_ready": false
+  }
+}

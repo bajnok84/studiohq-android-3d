@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/track_entity.gd" id="1_entity"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_Obstacle"]
+size = Vector3(1.1, 0.92, 0.65)
+
+[node name="ObstacleGate" type="Area3D"]
+collision_layer = 2
+collision_mask = 1
+monitoring = false
+script = ExtResource("1_entity")
+entity_kind = "hazard"
+glb_path = "res://assets/characters/barrier_concrete_1m.glb"
+material_path = "res://assets/materials/mat_concrete_raw.tres"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0)
+shape = SubResource("BoxShape_Obstacle")
+
+[node name="VisualRoot" type="Node3D" parent="."]

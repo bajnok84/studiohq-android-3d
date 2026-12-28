@@ -1,0 +1,25 @@
+[gd_resource type="AnimationNodeStateMachine" format=3]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_idle_scan"]
+animation = &"idle_scan"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_articulate_cycle"]
+animation = &"articulate_cycle"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="Transition_start_to_idle"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="Transition_idle_to_articulate"]
+xfade_time = 0.35
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="Transition_articulate_to_idle"]
+xfade_time = 0.35
+
+[resource]
+states/Start/position = Vector2(160, 120)
+states/idle_scan/node = SubResource("AnimationNodeAnimation_idle_scan")
+states/idle_scan/position = Vector2(380, 120)
+states/articulate_cycle/node = SubResource("AnimationNodeAnimation_articulate_cycle")
+states/articulate_cycle/position = Vector2(660, 120)
+transitions = ["Start", "idle_scan", SubResource("Transition_start_to_idle"), "idle_scan", "articulate_cycle", SubResource("Transition_idle_to_articulate"), "articulate_cycle", "idle_scan", SubResource("Transition_articulate_to_idle")]
+graph_offset = Vector2(0, 0)

@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/track_entity.gd" id="1_entity"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_Pickup"]
+size = Vector3(0.85, 2.4, 0.85)
+
+[node name="SensorBeacon" type="Area3D"]
+collision_layer = 4
+collision_mask = 1
+monitoring = false
+script = ExtResource("1_entity")
+entity_kind = "prism"
+glb_path = "res://assets/characters/sensor_pylon_alu.glb"
+material_path = "res://assets/materials/mat_brushed_alu.tres"
+spin_speed = 0.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("BoxShape_Pickup")
+
+[node name="VisualRoot" type="Node3D" parent="."]

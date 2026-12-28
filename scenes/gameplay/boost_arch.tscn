@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/track_entity.gd" id="1_entity"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_Boost"]
+size = Vector3(2.4, 2.4, 0.8)
+
+[node name="BoostArch" type="Area3D"]
+collision_layer = 8
+collision_mask = 1
+monitoring = false
+script = ExtResource("1_entity")
+entity_kind = "boost"
+glb_path = "res://assets/characters/sensor_pylon_alu.glb"
+material_path = "res://assets/materials/mat_brushed_alu.tres"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("BoxShape_Boost")
+
+[node name="VisualRoot" type="Node3D" parent="."]

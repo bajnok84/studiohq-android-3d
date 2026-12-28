@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#234B6E"/>
+      <stop offset="52%" stop-color="#161B22"/>
+      <stop offset="100%" stop-color="#161B22"/>
+    </linearGradient>
+    <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F5B73B"/>
+      <stop offset="100%" stop-color="#C85A32"/>
+    </linearGradient>
+    <linearGradient id="ionGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#18B8A8"/>
+      <stop offset="100%" stop-color="#18B8A8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded obsidian backdrop -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGrad)" stroke="#F5B73B" stroke-width="10"/>
+
+  <!-- Geometric golden sun disc -->
+  <circle cx="256" cy="212" r="118" fill="url(#sunGrad)"/>
+  <!-- Horizon cut bands across sun -->
+  <rect x="120" y="246" width="272" height="10" fill="#161B22"/>
+  <rect x="120" y="270" width="272" height="14" fill="#161B22"/>
+
+  <!-- Canyon mesa silhouettes -->
+  <polygon points="36,368 128,284 202,368" fill="#C85A32"/>
+  <polygon points="310,368 388,274 476,368" fill="#C85A32"/>
+
+  <!-- Perspective track highway -->
+  <polygon points="218,288 294,288 432,474 80,474" fill="#161B22"/>
+  <polygon points="212,288 220,288 94,474 74,474" fill="#18B8A8"/>
+  <polygon points="292,288 300,288 438,474 418,474" fill="#18B8A8"/>
+  <polygon points="252,300 260,300 266,474 246,474" fill="#F5B73B" opacity="0.65"/>
+
+  <!-- Twin teal ion trails -->
+  <polygon points="214,322 238,322 222,458 190,458" fill="url(#ionGrad)"/>
+  <polygon points="274,322 298,322 322,458 290,458" fill="url(#ionGrad)"/>
+
+  <!-- Ceramic ivory delta hover-craft -->
+  <polygon points="256,144 358,334 294,312 256,348 218,312 154,334" fill="#F4EFE6"/>
+  <!-- Gold wing accent stripes -->
+  <polygon points="256,174 334,318 306,308 256,214" fill="#F5B73B"/>
+  <polygon points="256,174 178,318 206,308 256,214" fill="#F5B73B"/>
+  <!-- Obsidian cockpit canopy -->
+  <polygon points="256,192 278,266 256,284 234,266" fill="#161B22"/>
+  <!-- Teal canopy glint -->
+  <polygon points="256,204 268,256 256,266 244,256" fill="#18B8A8"/>
+</svg>

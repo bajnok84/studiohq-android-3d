@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/ion_energy.gdshader" id="1_ion_energy"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ion_energy")
+shader_parameter/base_color = Color(0.266667, 0.313725, 0.345098, 1)
+shader_parameter/rim_color = Color(0.419608, 0.568627, 0.54902, 1)
+shader_parameter/pulse_speed = 1.4
+shader_parameter/emission_strength = 0.25
+shader_parameter/fresnel_power = 3.2
+shader_parameter/pulse_depth = 0.14
+shader_parameter/roughness_value = 0.36
+shader_parameter/metallic_value = 0.72

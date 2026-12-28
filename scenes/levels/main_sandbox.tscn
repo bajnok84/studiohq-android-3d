@@ -1,0 +1,234 @@
+[gd_scene load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://scripts/level_bootstrap.gd" id="1_boot"]
+[ext_resource type="Environment" path="res://assets/environment/photoreal_outdoor_env.tres" id="2_env"]
+[ext_resource type="Material" path="res://assets/materials/mat_asphalt_road.tres" id="3_asphalt"]
+[ext_resource type="Material" path="res://assets/materials/mat_concrete_raw.tres" id="4_concrete"]
+[ext_resource type="Material" path="res://assets/materials/mat_brushed_alu.tres" id="5_alu"]
+[ext_resource type="PackedScene" path="res://assets/characters/barrier_concrete_1m.glb" id="6_barrier"]
+[ext_resource type="PackedScene" path="res://assets/characters/sensor_pylon_alu.glb" id="7_pylon"]
+[ext_resource type="PackedScene" path="res://assets/characters/articulated_unit_rig.glb" id="8_unit"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_roadway"]
+material = ExtResource("3_asphalt")
+size = Vector2(10.5, 220)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_shoulder"]
+material = ExtResource("4_concrete")
+size = Vector2(0.75, 220)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_apron"]
+material = ExtResource("4_concrete")
+size = Vector2(220, 260)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_showcase_pad"]
+material = ExtResource("4_concrete")
+size = Vector2(4, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_road"]
+size = Vector3(12, 0.4, 220)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_barrier"]
+size = Vector3(0.6, 0.9, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_gantry_pillar"]
+material = ExtResource("5_alu")
+top_radius = 0.14
+bottom_radius = 0.16
+height = 5.4
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_gantry_beam"]
+material = ExtResource("5_alu")
+top_radius = 0.11
+bottom_radius = 0.11
+height = 13.0
+radial_segments = 12
+rings = 1
+
+[sub_resource type="PrismMesh" id="PrismMesh_curb"]
+material = ExtResource("4_concrete")
+left_to_right = 0.5
+size = Vector3(0.42, 0.22, 2.4)
+
+[sub_resource type="MultiMesh" id="MultiMesh_curbs"]
+transform_format = 1
+instance_count = 36
+mesh = SubResource("PrismMesh_curb")
+buffer = PackedFloat32Array(1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, 4, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, 4, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -6, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -6, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -16, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -16, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -26, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -182, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -36, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -36, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -46, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -46, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -56, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -56, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -66, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -66, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -76, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -76, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -86, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -86, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -96, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -96, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -106, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -106, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -116, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -116, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -126, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -126, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -136, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -136, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -146, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -146, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -156, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -156, 1, 0, 0, -5.95, 0, 1, 0, 0.11, 0, 0, 1, -166, 1, 0, 0, 5.95, 0, 1, 0, 0.11, 0, 0, 1, -166)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_stanchion"]
+material = ExtResource("5_alu")
+top_radius = 0.055
+bottom_radius = 0.065
+height = 1.1
+radial_segments = 10
+rings = 1
+
+[sub_resource type="MultiMesh" id="MultiMesh_stanchions"]
+transform_format = 1
+instance_count = 24
+mesh = SubResource("CylinderMesh_stanchion")
+buffer = PackedFloat32Array(1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -5, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -5, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -20, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -20, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -35, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -35, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -50, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -50, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -65, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -65, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -80, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -80, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -95, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -95, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -110, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -110, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -125, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -125, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -140, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -140, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -155, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -155, 1, 0, 0, -7.2, 0, 1, 0, 0.55, 0, 0, 1, -170, 1, 0, 0, 7.2, 0, 1, 0, 0.55, 0, 0, 1, -170)
+
+[node name="MainSandbox" type="Node3D"]
+script = ExtResource("1_boot")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_env")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, 0, 0.573576, 0.383798, 0.743145, -0.54812, -0.42625, 0.669131, 0.608749, 0, 18, 0)
+light_color = Color(1, 0.968627, 0.921569, 1)
+light_energy = 1.85
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+directional_shadow_mode = 1
+directional_shadow_blend_splits = false
+directional_shadow_max_distance = 120.0
+
+[node name="CameraRig" type="Node3D" parent="."]
+
+[node name="MainCamera" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.987688, -0.156434, 0, 0.156434, 0.987688, 0, 2.2, 6.8)
+current = true
+fov = 45.0
+near = 0.1
+far = 260.0
+
+[node name="TrackVisuals" type="Node3D" parent="."]
+
+[node name="TrackDeck" type="MeshInstance3D" parent="TrackVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -90)
+gi_mode = 1
+mesh = SubResource("PlaneMesh_roadway")
+
+[node name="LeftShoulder" type="MeshInstance3D" parent="TrackVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.625, 0.01, -90)
+gi_mode = 1
+mesh = SubResource("PlaneMesh_shoulder")
+
+[node name="RightShoulder" type="MeshInstance3D" parent="TrackVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.625, 0.01, -90)
+gi_mode = 1
+mesh = SubResource("PlaneMesh_shoulder")
+
+[node name="ProvingGroundApron" type="MeshInstance3D" parent="TrackVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, -90)
+cast_shadow = 0
+gi_mode = 1
+mesh = SubResource("PlaneMesh_apron")
+
+[node name="ShowcasePad" type="MeshInstance3D" parent="TrackVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0.015, -22)
+gi_mode = 1
+mesh = SubResource("PlaneMesh_showcase_pad")
+
+[node name="RoadCollider" type="StaticBody3D" parent="TrackVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -90)
+
+[node name="RoadCollisionShape" type="CollisionShape3D" parent="TrackVisuals/RoadCollider"]
+shape = SubResource("BoxShape3D_road")
+
+[node name="TelemetryGantry" type="Node3D" parent="TrackVisuals"]
+
+[node name="GantryPillarLeft" type="MeshInstance3D" parent="TrackVisuals/TelemetryGantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.35, 2.7, -20)
+gi_mode = 1
+mesh = SubResource("CylinderMesh_gantry_pillar")
+
+[node name="GantryPillarRight" type="MeshInstance3D" parent="TrackVisuals/TelemetryGantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.35, 2.7, -20)
+gi_mode = 1
+mesh = SubResource("CylinderMesh_gantry_pillar")
+
+[node name="GantryCrossbeam" type="MeshInstance3D" parent="TrackVisuals/TelemetryGantry"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 5.25, -20)
+gi_mode = 1
+mesh = SubResource("CylinderMesh_gantry_beam")
+
+[node name="ModularCurbMultiMesh" type="MultiMeshInstance3D" parent="TrackVisuals"]
+gi_mode = 1
+multimesh = SubResource("MultiMesh_curbs")
+
+[node name="PerimeterStanchionMultiMesh" type="MultiMeshInstance3D" parent="TrackVisuals"]
+gi_mode = 1
+multimesh = SubResource("MultiMesh_stanchions")
+
+[node name="ProvingGroundModules" type="Node3D" parent="."]
+
+[node name="BarrierLeft_01" parent="ProvingGroundModules" instance=ExtResource("6_barrier")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.75, 0, -6)
+
+[node name="BarrierLeft_01_Body" type="StaticBody3D" parent="ProvingGroundModules"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 0.45, -6)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ProvingGroundModules/BarrierLeft_01_Body"]
+shape = SubResource("BoxShape3D_barrier")
+
+[node name="BarrierLeft_02" parent="ProvingGroundModules" instance=ExtResource("6_barrier")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.75, 0, -12)
+
+[node name="BarrierLeft_02_Body" type="StaticBody3D" parent="ProvingGroundModules"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 0.45, -12)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ProvingGroundModules/BarrierLeft_02_Body"]
+shape = SubResource("BoxShape3D_barrier")
+
+[node name="BarrierLeft_03" parent="ProvingGroundModules" instance=ExtResource("6_barrier")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.75, 0, -18)
+
+[node name="BarrierLeft_03_Body" type="StaticBody3D" parent="ProvingGroundModules"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 0.45, -18)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ProvingGroundModules/BarrierLeft_03_Body"]
+shape = SubResource("BoxShape3D_barrier")
+
+[node name="BarrierRight_01" parent="ProvingGroundModules" instance=ExtResource("6_barrier")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.75, 0, -6)
+
+[node name="BarrierRight_01_Body" type="StaticBody3D" parent="ProvingGroundModules"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0.45, -6)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ProvingGroundModules/BarrierRight_01_Body"]
+shape = SubResource("BoxShape3D_barrier")
+
+[node name="BarrierRight_02" parent="ProvingGroundModules" instance=ExtResource("6_barrier")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.75, 0, -12)
+
+[node name="BarrierRight_02_Body" type="StaticBody3D" parent="ProvingGroundModules"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0.45, -12)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ProvingGroundModules/BarrierRight_02_Body"]
+shape = SubResource("BoxShape3D_barrier")
+
+[node name="BarrierRight_03" parent="ProvingGroundModules" instance=ExtResource("6_barrier")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.75, 0, -18)
+
+[node name="BarrierRight_03_Body" type="StaticBody3D" parent="ProvingGroundModules"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0.45, -18)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ProvingGroundModules/BarrierRight_03_Body"]
+shape = SubResource("BoxShape3D_barrier")
+
+[node name="SensorPylonLeft_01" parent="ProvingGroundModules" instance=ExtResource("7_pylon")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.4, 0, -8)
+
+[node name="SensorPylonRight_01" parent="ProvingGroundModules" instance=ExtResource("7_pylon")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.4, 0, -8)
+
+[node name="SensorPylonLeft_02" parent="ProvingGroundModules" instance=ExtResource("7_pylon")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.4, 0, -28)
+
+[node name="SensorPylonRight_02" parent="ProvingGroundModules" instance=ExtResource("7_pylon")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.4, 0, -28)
+
+[node name="ArticulatedShowcaseUnit" parent="ProvingGroundModules" instance=ExtResource("8_unit")]
+transform = Transform3D(-0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, -0.5, 8.2, 0.015, -22)
+
+[node name="GameplayRoot" type="Node3D" parent="."]
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 10

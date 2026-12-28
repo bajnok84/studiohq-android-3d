@@ -1,0 +1,193 @@
+{
+  "schema_version": "2.0",
+  "project": "StudioHQ Proving Ground 3D",
+  "room": "room_04_3d_anim",
+  "engine_target": "Godot 4.7.2-stable Mobile Vulkan (AgX)",
+  "spdx_license": "MIT",
+  "conventions": {
+    "units": "1 unit = 1 meter",
+    "forward_axis": "-Z",
+    "up_axis": "+Y",
+    "pivot": "bottom-center (0, 0, 0)",
+    "normal_convention": "NormalGL (+Y green, OpenGL tangent-space)",
+    "orm_packing": "R=AO, G=Roughness, B=Metallic",
+    "albedo_clamp_srgb": {
+      "non_metal": [
+        30,
+        240
+      ],
+      "metal": [
+        30,
+        245
+      ]
+    },
+    "max_emissive_factor": 0.4
+  },
+  "assets": [
+    {
+      "filename": "barrier_concrete_1m.glb",
+      "path": "assets/characters/barrier_concrete_1m.glb",
+      "size_bytes": 477580,
+      "sha256": "ae565caf4c5b93028c1f1390dd0dd269c2af8f63ce1f83db56a4f293aa10d491",
+      "spdx_license": "MIT",
+      "lod_triangles": {
+        "LOD0": 472,
+        "LOD1": 248,
+        "LOD2": 112
+      },
+      "total_triangles": 832,
+      "bone_count": 0,
+      "has_skins": false,
+      "has_tangents": true,
+      "has_normal_gl": true,
+      "has_orm": true,
+      "albedo_srgb_range": {
+        "non_metal_srgb": [
+          48,
+          151
+        ],
+        "metal_srgb": [
+          90,
+          204
+        ],
+        "overall_srgb": [
+          48,
+          204
+        ]
+      },
+      "animations": [],
+      "bounding_box_m": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.3
+        ],
+        "max": [
+          0.5,
+          0.9,
+          0.3
+        ],
+        "size": [
+          1.0,
+          0.9,
+          0.6
+        ]
+      }
+    },
+    {
+      "filename": "sensor_pylon_alu.glb",
+      "path": "assets/characters/sensor_pylon_alu.glb",
+      "size_bytes": 479280,
+      "sha256": "7c13df4a213b7866b5f68d3d50d4cf0fc2d7a4b92fd93939e27b1f6ebdf629ca",
+      "spdx_license": "MIT",
+      "lod_triangles": {
+        "LOD0": 1322,
+        "LOD1": 654,
+        "LOD2": 350
+      },
+      "total_triangles": 2326,
+      "bone_count": 0,
+      "has_skins": false,
+      "has_tangents": true,
+      "has_normal_gl": true,
+      "has_orm": true,
+      "albedo_srgb_range": {
+        "non_metal_srgb": [
+          38,
+          195
+        ],
+        "metal_srgb": [
+          90,
+          204
+        ],
+        "overall_srgb": [
+          38,
+          204
+        ]
+      },
+      "animations": [],
+      "bounding_box_m": {
+        "min": [
+          -0.24,
+          0.0,
+          -0.255
+        ],
+        "max": [
+          0.24,
+          2.4,
+          0.24
+        ],
+        "size": [
+          0.48,
+          2.4,
+          0.495
+        ]
+      }
+    },
+    {
+      "filename": "articulated_unit_rig.glb",
+      "path": "assets/characters/articulated_unit_rig.glb",
+      "size_bytes": 895808,
+      "sha256": "e8a059bf8a02e3cd2cda2dc35736bc9a069cf2c23c51de61eca53d9a7272c6e7",
+      "spdx_license": "MIT",
+      "lod_triangles": {
+        "LOD0": 3316,
+        "LOD1": 1692,
+        "LOD2": 788
+      },
+      "total_triangles": 5796,
+      "bone_count": 10,
+      "has_skins": true,
+      "has_tangents": true,
+      "has_normal_gl": true,
+      "has_orm": true,
+      "albedo_srgb_range": {
+        "non_metal_srgb": [
+          38,
+          195
+        ],
+        "metal_srgb": [
+          90,
+          204
+        ],
+        "overall_srgb": [
+          38,
+          204
+        ]
+      },
+      "animations": [
+        "idle_scan",
+        "articulate_cycle"
+      ],
+      "bounding_box_m": {
+        "min": [
+          -0.42,
+          0.0,
+          -1.1275
+        ],
+        "max": [
+          0.42,
+          1.734,
+          0.491
+        ],
+        "size": [
+          0.84,
+          1.734,
+          1.6185
+        ]
+      },
+      "bones": [
+        "root_base",
+        "turret_yaw",
+        "counterweight_damper",
+        "shoulder_pitch",
+        "lower_boom",
+        "elbow_pitch",
+        "upper_arm",
+        "wrist_roll",
+        "gimbal_yaw",
+        "sensor_head_pitch"
+      ]
+    }
+  ]
+}

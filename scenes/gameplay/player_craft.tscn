@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player_craft.gd" id="1_player"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_Craft"]
+size = Vector3(0.92, 1.72, 1.64)
+
+[node name="PlayerCraft" type="Area3D"]
+collision_layer = 1
+collision_mask = 14
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.87, -0.32)
+shape = SubResource("BoxShape_Craft")
+
+[node name="VisualPivot" type="Node3D" parent="."]
+
+[node name="ThrusterMount" type="Marker3D" parent="VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.55)

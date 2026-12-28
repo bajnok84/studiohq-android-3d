@@ -1,0 +1,22 @@
+id	category	gate_key	description
+P0-01	p0_governance	kill_switch_inactive	KILL_SWITCH.ON must not exist in repository root
+P0-02	p0_governance	zero_pii_and_host_paths	Zero secrets, personal emails, or absolute host paths in repo and QA artifacts
+P0-03	p0_governance	spdx_license_sha256	6-column THIRD_PARTY_LICENSES.md uses only CC0-1.0/MIT/Apache-2.0/BSD-3-Clause/Zlib with matching on-disk SHA-256
+P0-04	p0_governance	export_presets_v11	export_presets.cfg defines 3 Android presets (Debug non-Gradle empty SDKs, Release APK/AAB Gradle SDK 26/35, empty keystore fields)
+OPT-01	optical_pbr	srgb_non_metal_albedo	Non-metallic Albedo textures, materials, and shaders stay within sRGB 30-240 (metals <= 245)
+OPT-02	optical_pbr	tonemap_agx	WorldEnvironment enforces tonemap_mode = 4 (AgX)
+OPT-03	optical_pbr	camera_vfov_human_eye	MainCamera FOV and LevelBootstrap BASE/BOOST FOV stay within human-eye portrait optical bounds
+OPT-04	optical_pbr	pbr_normalgl_orm_ktx2	Zero NormalDX files; NormalGL blue>128, 3-channel ORM, and KTX2 compress/mode=2 verified on all asset PNGs
+OPT-05	optical_pbr	glb_lod_and_manifest	All .glb assets contain LOD0/LOD1/LOD2, NORMAL/TEXCOORD_0/TANGENT, and match glb_manifest.json SHA-256
+OPT-06	optical_pbr	directional_shadow_budget	Max 1 shadow-casting DirectionalLight3D with 2 cascades (directional_shadow_mode=1) and atlas <= 2048
+CI-01	supply_chain	actions_sha_40char	Every GitHub Actions uses: reference is pinned to a real 40-char commit SHA
+CI-02	supply_chain	godot_binary_sha256	Godot 4.7.2-stable binary and export templates SHA-256 verification pinned in workflow and APK SHA-256 recorded
+CI-03	supply_chain	cyclonedx_sbom	CycloneDX 1.5 JSON SBOM generated with real SHA-256 hashes and zero host paths
+MASVS-01	masvs_v2	allow_backup_false	AndroidManifest enforces allowBackup=false
+MASVS-02	masvs_v2	cleartext_traffic_false	AndroidManifest enforces usesCleartextTraffic=false (or API >= 28 default with preset false)
+MASVS-03	masvs_v2	apk_sig_v2_v3	APK passes apksigner verify with APK Signature Scheme v2 and v3
+MASVS-04	masvs_v2	zero_forbidden_permissions	APK declares zero forbidden permissions (INTERNET, CAMERA, RECORD_AUDIO, CONTACTS, LOCATION, STORAGE)
+ASI-01	agentic_asi	fail_closed_lane_gate	PR lane isolation check enforces single room:* label and rejects out-of-lane paths
+ASI-02	agentic_asi	json_schema_draft202012	studio_state.json and SECURITY_ASSURANCE_REPORT.json pass Draft 2020-12 + FormatChecker validation
+ASI-03	agentic_asi	asi06_prompt_hygiene	Zero OWASP ASI06 prompt-injection signatures detected across repository text files
+TEST-01	automated_tests	headless_godot_suite	Godot headless tests/run_tests.gd passes with 0 failures and 0 Godot ERROR lines

@@ -1,0 +1,35 @@
+; Engine configuration file.
+; StudioHQ Godot 4.7.2-stable Android 3D Baseline (1:1 Metric Optical PBR)
+
+config_version=5
+
+[application]
+
+config/name="Solar Drift 3D"
+config/version="1.2.0"
+run/main_scene="res://scenes/ui/shader_warmup.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://scenes/ui/app_icon.svg"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/size=2048

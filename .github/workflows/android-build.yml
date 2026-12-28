@@ -1,0 +1,492 @@
+name: StudioHQ Android 3D Zero-Trust QA & Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release_channel:
+        description: "Build target (debug_apk | release_bundle)"
+        required: true
+        default: "debug_apk"
+        type: choice
+        options:
+          - debug_apk
+          - release_bundle
+      publish_play_internal:
+        description: "STOP-GATE: Upload signed .aab to Google Play Internal Testing?"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studiohq-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE_TAG: "4.7.2-stable"
+  GODOT_BIN_SHA256: "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4"
+  GODOT_TPL_SHA256: "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011"
+  ANDROID_COMPILE_SDK: "35"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+
+jobs:
+  preflight_and_qa:
+    name: Room 06 — Pre-Flight, Lane & Asset QA Gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Check KILL_SWITCH guard
+        run: |
+          set -euo pipefail
+          if [ -f "KILL_SWITCH.ON" ] || [ "${{ vars.STUDIO_KILL_SWITCH }}" = "ON" ]; then
+            echo "::error::KILL_SWITCH is active. Halting StudioHQ pipeline."
+            exit 1
+          fi
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install hash-pinned QA Python toolchain
+        run: |
+          set -euo pipefail
+          python3 -m pip install --require-hashes --no-deps -r tools/qa/requirements-qa.txt
+
+      - name: Validate studio_state.json (Draft 2020-12 + FormatChecker)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import jsonschema
+
+          with open("studio_state.schema.json", encoding="utf-8") as fh:
+              schema = json.load(fh)
+          with open("studio_state.json", encoding="utf-8") as fh:
+              state = json.load(fh)
+          jsonschema.Draft202012Validator.check_schema(schema)
+          validator = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
+          validator.validate(state)
+          print("STUDIO_STATE_SCHEMA_PASS")
+          PY
+
+      - name: Run Fail-Closed PR Lane, Optical PBR, License & Security Gate
+        env:
+          PR_EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS_JSON: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/qa
+          CHANGED_ARGS=()
+          if [ "$PR_EVENT" = "pull_request" ]; then
+            ROOM_LABEL=$(python3 - <<'PY'
+          import json, os, sys
+
+          labels = json.loads(os.environ.get("PR_LABELS_JSON", "[]"))
+          room_labels = [lbl for lbl in labels if isinstance(lbl, str) and lbl.startswith("room:")]
+          if len(room_labels) != 1:
+              print(
+                  f"::error::Fail-closed PR lane gate: expected exactly 1 room:* label, found {len(room_labels)} ({room_labels}).",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          print(room_labels[0])
+          PY
+            )
+            mapfile -t CHANGED_FILES < <(git diff --name-only "$PR_BASE" "$PR_HEAD")
+            CHANGED_ARGS=(--room-label "$ROOM_LABEL" --changed-files "${CHANGED_FILES[@]}")
+          fi
+          python3 tools/check_mobile_assets.py \
+            --strict-godot \
+            --json-out build/qa/qa_asset_report.json \
+            "${CHANGED_ARGS[@]}"
+          if python3 tools/check_mobile_assets.py --room-label room:qa --changed-files scripts/game_manager.gd >/dev/null 2>&1; then
+            echo "::error::Fail-closed lane gate negative self-test failed to reject out-of-lane file."
+            exit 1
+          fi
+
+      - name: Run gdlint & gdformat check
+        run: |
+          set -euo pipefail
+          GD_FILES=$(find scripts tests -type f -name "*.gd" 2>/dev/null || true)
+          if [ -n "$GD_FILES" ]; then
+            gdlint scripts/ tests/
+            gdformat --check scripts/ tests/
+          else
+            echo "::error::Expected GDScript files in scripts/ and tests/."
+            exit 1
+          fi
+
+      - name: Upload QA Asset Report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: qa-asset-report
+          path: build/qa/qa_asset_report.json
+          retention-days: 14
+
+  build_android:
+    name: Room 06 — JDK 17 + Godot 4.7.2 Android Build, MASVS v2 & SBOM
+    needs: preflight_and_qa
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Re-verify KILL_SWITCH guard
+        run: |
+          set -euo pipefail
+          if [ -f "KILL_SWITCH.ON" ] || [ "${{ vars.STUDIO_KILL_SWITCH }}" = "ON" ]; then
+            echo "::error::KILL_SWITCH is active. Halting Android build."
+            exit 1
+          fi
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install hash-pinned QA Python toolchain
+        run: |
+          set -euo pipefail
+          python3 -m pip install --require-hashes --no-deps -r tools/qa/requirements-qa.txt
+
+      - name: Setup JDK 17 (Required by Godot 4 Android Gradle)
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Download QA asset report from preflight
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: qa-asset-report
+          path: build/qa
+
+      - name: Cache Godot 4.7.2 binary & export templates
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: godot-cache
+        with:
+          path: |
+            ~/.cache/studiohq/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE_TAG }}-linux-sha256-v2
+
+      - name: Download & SHA-256 verify Godot 4.7.2 headless & Android export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.cache/studiohq/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          BASE_URL="https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE_TAG}"
+          BIN_ZIP="Godot_v${GODOT_RELEASE_TAG}_linux.x86_64.zip"
+          TPL_TPZ="Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz"
+
+          curl -fsSL --retry 3 "${BASE_URL}/${BIN_ZIP}" -o "/tmp/${BIN_ZIP}"
+          echo "${GODOT_BIN_SHA256}  /tmp/${BIN_ZIP}" | sha256sum -c -
+          unzip -q -o "/tmp/${BIN_ZIP}" -d ~/.cache/studiohq/godot
+          chmod +x ~/.cache/studiohq/godot/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64
+
+          curl -fsSL --retry 3 "${BASE_URL}/${TPL_TPZ}" -o "/tmp/${TPL_TPZ}"
+          echo "${GODOT_TPL_SHA256}  /tmp/${TPL_TPZ}" | sha256sum -c -
+          unzip -q -o "/tmp/${TPL_TPZ}" -d /tmp/godot_tpl
+          mv /tmp/godot_tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+          rm -rf "/tmp/${BIN_ZIP}" "/tmp/${TPL_TPZ}" /tmp/godot_tpl
+
+      - name: Configure Android SDK (API 35) & Debug Keystore
+        run: |
+          set -euo pipefail
+          ANDROID_HOME="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${ANDROID_HOME}" >> "$GITHUB_ENV"
+          if [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;android-${ANDROID_COMPILE_SDK}" \
+              "build-tools;${ANDROID_BUILD_TOOLS}" >/dev/null 2>&1 || true
+          fi
+          BUILD_TOOLS_DIR="${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}"
+          if [ ! -x "${BUILD_TOOLS_DIR}/apksigner" ]; then
+            BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
+          fi
+          echo "BUILD_TOOLS_DIR=${BUILD_TOOLS_DIR}" >> "$GITHUB_ENV"
+
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=StudioHQ Debug,O=StudioHQ,C=US"
+          fi
+
+      - name: Configure Godot Editor Android paths (4.tres and 4.7.tres)
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          cp ~/.config/godot/editor_settings-4.tres ~/.config/godot/editor_settings-4.7.tres
+
+      - name: Headless Godot import & automated tests
+        run: |
+          set -euo pipefail
+          mkdir -p build/qa
+          GODOT_BIN="${HOME}/.cache/studiohq/godot/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64"
+          echo "GODOT_BIN=${GODOT_BIN}" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --headless --quit --import . 2>&1 | tee build/qa/godot_import.log
+          "$GODOT_BIN" --headless --path . --script res://tests/run_tests.gd 2>&1 | tee build/qa/godot_tests.log
+
+      - name: Export & Verify Android Debug APK (apksigner + aapt2 MASVS v2)
+        run: |
+          set -euo pipefail
+          mkdir -p build/android build/qa
+          "$GODOT_BIN" --headless --path . --export-debug "Android Debug APK" build/android/StudioHQ-debug.apk 2>&1 | tee build/qa/godot_export.log
+          ls -lh build/android/StudioHQ-debug.apk
+          "${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs build/android/StudioHQ-debug.apk | tee build/qa/apksigner_debug.log
+          "${BUILD_TOOLS_DIR}/aapt2" dump badging build/android/StudioHQ-debug.apk > build/qa/apk_badging.txt
+          "${BUILD_TOOLS_DIR}/aapt2" dump xmltree build/android/StudioHQ-debug.apk --file AndroidManifest.xml > build/qa/apk_manifest_xmltree.txt
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          badging = Path("build/qa/apk_badging.txt").read_text(encoding="utf-8", errors="replace")
+          xmltree = Path("build/qa/apk_manifest_xmltree.txt").read_text(encoding="utf-8", errors="replace")
+          errors = []
+          if "arm64-v8a" not in badging:
+              errors.append("Debug APK missing arm64-v8a ABI")
+          if re.search(r"usesCleartextTraffic\([^)]*\)\s*=\s*(?:true|\(type 0x12\)0xffffffff)", xmltree, re.IGNORECASE):
+              errors.append("Debug APK AndroidManifest enables usesCleartextTraffic=true")
+          if not re.search(r"allowBackup\([^)]*\)\s*=\s*(?:false|\(type 0x12\)0x0)", xmltree, re.IGNORECASE):
+              errors.append("Debug APK AndroidManifest missing allowBackup=false")
+          m_target = re.search(r"targetSdkVersion\([^)]*\)\s*=\s*(\d+)", xmltree)
+          if not m_target or int(m_target.group(1)) < 28:
+              errors.append("Debug APK targetSdkVersion < 28 (required for cleartext=false default)")
+          declared_perms = re.findall(
+              r"E:\s+uses-permission\b[^\n]*\n\s*A:\s+[^\n]*name\([^)]*\)=\"([^\"]+)\"",
+              xmltree,
+          )
+          forbidden = {
+              "android.permission.INTERNET",
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.READ_CONTACTS",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.READ_EXTERNAL_STORAGE",
+              "android.permission.WRITE_EXTERNAL_STORAGE",
+          }
+          for perm in declared_perms:
+              if perm in forbidden:
+                  errors.append(f"Debug APK declares forbidden permission: {perm}")
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}", file=sys.stderr)
+              sys.exit(1)
+          print(f"DEBUG_APK_MASVS_V2_PASS (uses-permission count={len(declared_perms)})")
+          PY
+
+      - name: Export & Verify Signed Release APK & Play Store AAB (if Keystore Secrets exist)
+        if: github.ref == 'refs/heads/main' || inputs.release_channel == 'release_bundle'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "Release keystore secrets not configured — skipping signed Release APK/AAB."
+            exit 0
+          fi
+
+          TPL_ZIP="${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip"
+          if [ ! -d "android/build" ] && [ -f "$TPL_ZIP" ]; then
+            mkdir -p android/build
+            unzip -q -o "$TPL_ZIP" -d android/build
+            printf '%s.stable\n' "${GODOT_VERSION}" > android/.build_version
+          fi
+
+          KEYSTORE_PATH="${RUNNER_TEMP}/studiohq-release.keystore"
+          echo "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          export KEYSTORE_PATH
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          cfg_path = Path("export_presets.cfg")
+          ks_path = os.environ["KEYSTORE_PATH"]
+          ks_alias = os.environ["KEY_ALIAS"]
+          ks_pass = os.environ["KEYSTORE_PASS"]
+
+          release_sections = {"[preset.1.options]", "[preset.2.options]"}
+          current = ""
+          out_lines = []
+          for line in cfg_path.read_text(encoding="utf-8").splitlines():
+              stripped = line.strip()
+              if stripped.startswith("[") and stripped.endswith("]"):
+                  current = stripped
+              if current in release_sections:
+                  if stripped.startswith("keystore/release="):
+                      line = f'keystore/release="{ks_path}"'
+                  elif stripped.startswith("keystore/release_user="):
+                      line = f'keystore/release_user="{ks_alias}"'
+                  elif stripped.startswith("keystore/release_password="):
+                      line = f'keystore/release_password="{ks_pass}"'
+              out_lines.append(line)
+          cfg_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+          PY
+
+          "$GODOT_BIN" --headless --path . --export-release "Android Release APK" build/android/StudioHQ-release.apk
+          "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}/apksigner" verify --verbose --print-certs build/android/StudioHQ-release.apk | tee build/qa/apksigner_release.log
+          "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}/aapt2" dump xmltree build/android/StudioHQ-release.apk --file AndroidManifest.xml > build/qa/apk_release_manifest_xmltree.txt
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          xmltree = Path("build/qa/apk_release_manifest_xmltree.txt").read_text(encoding="utf-8", errors="replace")
+          errors = []
+          if re.search(r"debuggable\([^)]*\)\s*=\s*(?:true|\(type 0x12\)0xffffffff)", xmltree, re.IGNORECASE):
+              errors.append("Release APK has android:debuggable=true")
+          if not re.search(r"allowBackup\([^)]*\)\s*=\s*(?:false|\(type 0x12\)0x0)", xmltree, re.IGNORECASE):
+              errors.append("Release APK missing android:allowBackup=false")
+          if re.search(r"usesCleartextTraffic\([^)]*\)\s*=\s*(?:true|\(type 0x12\)0xffffffff)", xmltree, re.IGNORECASE):
+              errors.append("Release APK enables android:usesCleartextTraffic=true")
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}", file=sys.stderr)
+              sys.exit(1)
+          print("RELEASE_APK_MASVS_V2_PASS")
+          PY
+          "$GODOT_BIN" --headless --path . --export-release "Android Release AAB" build/android/StudioHQ-release.aab
+          ls -lh build/android/
+
+      - name: Cleanup temporary keystore & restore export_presets.cfg
+        if: always()
+        run: |
+          if [ -f "${RUNNER_TEMP}/studiohq-release.keystore" ]; then
+            shred -u "${RUNNER_TEMP}/studiohq-release.keystore" 2>/dev/null || rm -f "${RUNNER_TEMP}/studiohq-release.keystore"
+          fi
+          git checkout -- export_presets.cfg 2>/dev/null || true
+
+      - name: Generate SHA256SUMS, CycloneDX SBOM & Security Assurance Report
+        run: |
+          set -euo pipefail
+          (cd build/android && sha256sum *.apk *.aab 2>/dev/null > SHA256SUMS.txt || sha256sum *.apk > SHA256SUMS.txt)
+          cat build/android/SHA256SUMS.txt
+          python3 tools/qa/generate_security_report.py \
+            --root . \
+            --asset-report build/qa/qa_asset_report.json \
+            --test-log build/qa/godot_tests.log \
+            --apksigner-log build/qa/apksigner_debug.log \
+            --manifest-xmltree build/qa/apk_manifest_xmltree.txt \
+            --apk-path build/android/StudioHQ-debug.apk \
+            --sbom-out build/qa/sbom.cdx.json \
+            --report-out build/qa/SECURITY_ASSURANCE_REPORT.json
+
+      - name: Upload Android APK & AAB Artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: studiohq-android-builds
+          path: |
+            build/android/*.apk
+            build/android/*.aab
+            build/android/SHA256SUMS.txt
+          retention-days: 30
+
+      - name: Upload Security Assurance Report & CycloneDX SBOM
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: studiohq-qa-reports
+          path: |
+            build/qa/SECURITY_ASSURANCE_REPORT.json
+            build/qa/sbom.cdx.json
+            build/qa/qa_asset_report.json
+          retention-days: 30
+
+  release_and_attest:
+    name: Room 06 — SLSA Provenance Attestation & Release Dock
+    needs: [preflight_and_qa, build_android]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: studiohq-android-builds
+          path: build/android
+
+      - name: Download QA & SBOM artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: studiohq-qa-reports
+          path: build/qa
+
+      - name: Prepare SLSA attestation subject checksums
+        run: |
+          set -euo pipefail
+          rm -f build/qa/ATTEST_SHA256SUMS.txt
+          for f in build/android/*.apk build/android/*.aab build/qa/sbom.cdx.json; do
+            if [ -f "$f" ]; then
+              sha256sum "$f" >> build/qa/ATTEST_SHA256SUMS.txt
+            fi
+          done
+          cat build/qa/ATTEST_SHA256SUMS.txt
+
+      - name: Generate SLSA Build Provenance Attestation
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-checksums: build/qa/ATTEST_SHA256SUMS.txt
+
+      - name: Publish GitHub Release APK (Obtainium ready)
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: StudioHQ Build #${{ github.run_number }}
+          draft: false
+          prerelease: true
+          fail_on_unmatched_files: false
+          files: |
+            build/android/*.apk
+            build/android/*.aab
+            build/android/SHA256SUMS.txt
+            build/qa/sbom.cdx.json
+            build/qa/SECURITY_ASSURANCE_REPORT.json
+
+      - name: Human STOP-Gate — Google Play Internal Testing
+        if: inputs.publish_play_internal == true
+        env:
+          PLAY_SA_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SA_JSON" ]; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret missing. Cannot upload to Play Console."
+            exit 1
+          fi
+          echo "Manual STOP-gate approved. Ready for Google Play Internal Testing upload of build/android/StudioHQ-release.aab."

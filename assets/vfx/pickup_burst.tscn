@@ -1,0 +1,61 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/vfx/particle_glow.png" id="1_glow"]
+
+[sub_resource type="Gradient" id="Gradient_pickup"]
+offsets = PackedFloat32Array(0, 0.35, 0.78, 1)
+colors = PackedColorArray(0.764706, 0.721569, 0.647059, 0.55, 0.678431, 0.596078, 0.45098, 0.38, 0.54902, 0.517647, 0.470588, 0.16, 0.470588, 0.454902, 0.431373, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_pickup"]
+gradient = SubResource("Gradient_pickup")
+width = 64
+
+[sub_resource type="Curve" id="Curve_burst_scale"]
+_data = [Vector2(0, 0.4), 0.0, 2.2, 0, 0, Vector2(0.25, 1), 0.0, -0.4, 0, 0, Vector2(1, 0.15), -1.2, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_burst_scale"]
+width = 64
+curve = SubResource("Curve_burst_scale")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_pickup"]
+emission_shape = 1
+emission_sphere_radius = 0.2
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 2.2
+initial_velocity_max = 4.8
+gravity = Vector3(0, -3.5, 0)
+damping_min = 2.5
+damping_max = 4.5
+scale_min = 0.16
+scale_max = 0.34
+scale_curve = SubResource("CurveTexture_burst_scale")
+color_ramp = SubResource("GradientTexture1D_pickup")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pickup_quad"]
+transparency = 1
+blend_mode = 0
+depth_draw_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_glow")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_pickup"]
+material = SubResource("StandardMaterial3D_pickup_quad")
+size = Vector2(0.36, 0.36)
+
+[node name="PickupBurst" type="GPUParticles3D"]
+amount = 14
+lifetime = 0.48
+one_shot = true
+explosiveness = 0.85
+fixed_fps = 30
+visibility_aabb = AABB(-4, -4, -4, 8, 8, 8)
+process_material = SubResource("ParticleProcessMaterial_pickup")
+draw_pass_1 = SubResource("QuadMesh_pickup")

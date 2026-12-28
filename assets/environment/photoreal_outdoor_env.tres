@@ -1,0 +1,31 @@
+[gd_resource type="Environment" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr" id="1_hdri"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_outdoor"]
+panorama = ExtResource("1_hdri")
+filter = true
+energy_multiplier = 1.0
+
+[sub_resource type="Sky" id="Sky_outdoor"]
+sky_material = SubResource("PanoramaSkyMaterial_outdoor")
+radiance_size = 2
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_outdoor")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.85
+ambient_light_energy = 1.0
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.0
+glow_enabled = false
+fog_enabled = true
+fog_mode = 0
+fog_light_color = Color(0.76, 0.81, 0.86, 1)
+fog_light_energy = 0.9
+fog_sun_scatter = 0.15
+fog_density = 0.0025
+fog_aerial_perspective = 0.45
+fog_sky_affect = 0.2

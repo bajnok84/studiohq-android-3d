@@ -1,0 +1,90 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/shader_warmup.gd" id="1_warmup"]
+[ext_resource type="Environment" path="res://assets/environment/photoreal_outdoor_env.tres" id="2_env"]
+[ext_resource type="Material" path="res://assets/materials/mat_concrete_raw.tres" id="3_concrete"]
+[ext_resource type="Material" path="res://assets/materials/mat_asphalt_road.tres" id="4_asphalt"]
+[ext_resource type="Material" path="res://assets/materials/mat_brushed_alu.tres" id="5_alu"]
+[ext_resource type="PackedScene" path="res://assets/vfx/thruster_vfx.tscn" id="6_thruster"]
+[ext_resource type="PackedScene" path="res://assets/vfx/pickup_burst.tscn" id="7_burst"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_probe"]
+size = Vector3(0.05, 0.05, 0.05)
+
+[node name="ShaderWarmup" type="Node3D"]
+script = ExtResource("1_warmup")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_env")
+
+[node name="WarmupCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
+current = true
+fov = 45.0
+near = 0.1
+far = 40.0
+
+[node name="WarmupStage" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
+
+[node name="ConcreteProbe" type="MeshInstance3D" parent="WarmupStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, 0)
+material_override = ExtResource("3_concrete")
+mesh = SubResource("BoxMesh_probe")
+
+[node name="AsphaltProbe" type="MeshInstance3D" parent="WarmupStage"]
+material_override = ExtResource("4_asphalt")
+mesh = SubResource("BoxMesh_probe")
+
+[node name="BrushedAluProbe" type="MeshInstance3D" parent="WarmupStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0, 0)
+material_override = ExtResource("5_alu")
+mesh = SubResource("BoxMesh_probe")
+
+[node name="ThrusterVfxProbe" parent="WarmupStage" instance=ExtResource("6_thruster")]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -0.1, -0.1, 0)
+
+[node name="PickupBurstProbe" parent="WarmupStage" instance=ExtResource("7_burst")]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0.1, -0.1, 0)
+
+[node name="LoadingLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Backdrop" type="ColorRect" parent="LoadingLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.14902, 0.172549, 0.2, 1)
+
+[node name="CenterBox" type="CenterContainer" parent="LoadingLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="LoadingLayer/CenterBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleLabel" type="Label" parent="LoadingLayer/CenterBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.862745, 0.854902, 0.831373, 1)
+theme_override_font_sizes/font_size = 34
+text = "SOLAR DRIFT 3D"
+horizontal_alignment = 1
+
+[node name="AccentRule" type="ColorRect" parent="LoadingLayer/CenterBox/VBox"]
+custom_minimum_size = Vector2(260, 3)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(0.780392, 0.541176, 0.231373, 1)
+
+[node name="StatusLabel" type="Label" parent="LoadingLayer/CenterBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.372549, 0.529412, 0.588235, 1)
+theme_override_font_sizes/font_size = 20
+text = "INITIALIZING SHADERS..."
+horizontal_alignment = 1
