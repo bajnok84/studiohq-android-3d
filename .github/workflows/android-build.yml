@@ -119,7 +119,11 @@ jobs:
             echo "::error::Fail-closed lane gate negative self-test failed to reject out-of-lane file."
             exit 1
           fi
-
+      - name: Run 10/10 Zero-Trust Mutation Proof Suite
+        run: |
+          set -euo pipefail
+          python3 tests/mutation_proof.py --json-out build/qa/mutation_proof_report.json
+          
       - name: Run gdlint & gdformat check
         run: |
           set -euo pipefail
