@@ -17,6 +17,7 @@ import argparse
 import csv
 import datetime as dt
 import hashlib
+import importlib.metadata as importlib_metadata
 import json
 import os
 import re
@@ -32,6 +33,7 @@ HOST_PATH_RE = re.compile(
 )
 ACTION_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)")
 PINNED_ACTION_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
+GITHUB_ATTEST_URI_RE = re.compile(r"^https://([a-z0-9-]+\.)*github\.com/.+$")
 
 FORBIDDEN_PERMISSIONS = {
     "android.permission.INTERNET",
@@ -42,6 +44,47 @@ FORBIDDEN_PERMISSIONS = {
     "android.permission.ACCESS_COARSE_LOCATION",
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.WRITE_EXTERNAL_STORAGE",
+}
+
+KNOWN_SPDX_IDS = {
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MPL-2.0",
+    "PSF-2.0",
+    "Zlib",
+    "CC0-1.0",
+    "LGPL-2.1-only",
+    "LGPL-2.1-or-later",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "GPL-2.0-only",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+}
+
+LICENSE_NORMALIZE_MAP = {
+    "mit": "MIT",
+    "mit license": "MIT",
+    "apache 2.0": "Apache-2.0",
+    "apache-2.0": "Apache-2.0",
+    "apache software license": "Apache-2.0",
+    "bsd": "BSD-3-Clause",
+    "bsd license": "BSD-3-Clause",
+    "bsd 3-clause": "BSD-3-Clause",
+    "bsd-3-clause": "BSD-3-Clause",
+    "bsd 2-clause": "BSD-2-Clause",
+    "bsd-2-clause": "BSD-2-Clause",
+    "isc": "ISC",
+    "isc license (iscl)": "ISC",
+    "mpl-2.0": "MPL-2.0",
+    "mozilla public license 2.0 (mpl 2.0)": "MPL-2.0",
+    "psf-2.0": "PSF-2.0",
+    "python software foundation license": "PSF-2.0",
+    "zlib": "Zlib",
+    "cc0-1.0": "CC0-1.0",
 }
 
 
@@ -66,6 +109,82 @@ def detect_git_sha(root: Path) -> tuple[str, bool]:
     except Exception:
         pass
     return "DISCONNECTED", False
+
+
+def detect_github_repo_slug(root: Path) -> str | None:
+    env_repo = os.environ.get("GITHUB_REPOSITORY", "").strip("/")
+    if re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", env_repo):
+        return env_repo
+    try:
+        remote = subprocess.check_output(
+            ["git", "config", "--get", "remote.origin.url"],
+            cwd=str(root),
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        m = re.search(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?$", remote)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return None
+
+
+def detect_app_version(root: Path) -> str:
+    """Single source of truth for application + APK version (export_presets.cfg -> project.godot)."""
+    presets_path = root / "export_presets.cfg"
+    if presets_path.is_file():
+        txt = presets_path.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r'^\s*version/name\s*=\s*"([^"]+)"', txt, re.MULTILINE)
+        if m and m.group(1).strip():
+            return m.group(1).strip()
+
+    proj_path = root / "project.godot"
+    if proj_path.is_file():
+        txt = proj_path.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r'^\s*config/version\s*=\s*"([^"]+)"', txt, re.MULTILINE)
+        if m and m.group(1).strip():
+            return m.group(1).strip()
+
+    return "1.2.0"
+
+
+def resolve_pypi_license(dist_name: str) -> dict[str, Any]:
+    """Resolve CycloneDX 1.5 license object from installed package metadata without guessing."""
+    try:
+        meta = importlib_metadata.metadata(dist_name)
+    except importlib_metadata.PackageNotFoundError:
+        return {"license": {"name": "NOASSERTION"}}
+
+    expr = (meta.get("License-Expression") or "").strip()
+    if expr:
+        if expr in KNOWN_SPDX_IDS:
+            return {"license": {"id": expr}}
+        if " OR " in expr or " AND " in expr:
+            return {"expression": expr}
+        norm = LICENSE_NORMALIZE_MAP.get(expr.lower())
+        if norm:
+            return {"license": {"id": norm}}
+        return {"license": {"name": expr}}
+
+    raw = (meta.get("License") or "").strip()
+    if raw and "\n" not in raw and len(raw) <= 60 and raw.upper() != "UNKNOWN":
+        norm = LICENSE_NORMALIZE_MAP.get(raw.lower())
+        if norm:
+            return {"license": {"id": norm}}
+        if raw in KNOWN_SPDX_IDS:
+            return {"license": {"id": raw}}
+        return {"license": {"name": raw}}
+
+    for classifier in meta.get_all("Classifier") or []:
+        if classifier.startswith("License :: OSI Approved :: "):
+            label = classifier.split("::")[-1].strip()
+            norm = LICENSE_NORMALIZE_MAP.get(label.lower())
+            if norm:
+                return {"license": {"id": norm}}
+            return {"license": {"name": label}}
+
+    return {"license": {"name": "NOASSERTION"}}
 
 
 def audit_workflows(root: Path) -> dict[str, Any]:
@@ -106,9 +225,18 @@ def audit_workflows(root: Path) -> dict[str, Any]:
     }
 
 
-def generate_cyclonedx_sbom(root: Path, sbom_out: Path, apk_path: Path | None) -> tuple[str, str]:
+def generate_cyclonedx_sbom(
+    root: Path,
+    sbom_out: Path,
+    apk_path: Path | None,
+    git_sha: str,
+) -> tuple[str, str]:
     """Generate a CycloneDX 1.5 JSON SBOM with zero host paths and return (repo_rel_path, sha256)."""
     now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    app_version = detect_app_version(root)
+    repo_slug = detect_github_repo_slug(root)
+    server_url = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+
     components: list[dict[str, Any]] = [
         {
             "type": "framework",
@@ -121,7 +249,7 @@ def generate_cyclonedx_sbom(root: Path, sbom_out: Path, apk_path: Path | None) -
         }
     ]
 
-    # Parse hash-pinned Python QA dependencies from tools/qa/requirements-qa.txt
+    # Parse hash-pinned Python QA toolchain dependencies (non-runtime)
     req_path = root / "tools" / "qa" / "requirements-qa.txt"
     if req_path.is_file():
         cur_pkg: tuple[str, str] | None = None
@@ -133,10 +261,15 @@ def generate_cyclonedx_sbom(root: Path, sbom_out: Path, apk_path: Path | None) -
             name, ver = cur_pkg
             comp: dict[str, Any] = {
                 "type": "library",
+                "group": "ci-dev-toolchain",
                 "name": name,
                 "version": ver,
                 "purl": f"pkg:pypi/{name.lower()}@{ver}",
                 "scope": "optional",
+                "licenses": [resolve_pypi_license(name)],
+                "properties": [
+                    {"name": "studiohq:runtime_required", "value": "false"},
+                ],
             }
             if cur_hashes:
                 comp["hashes"] = [{"alg": "SHA-256", "content": cur_hashes[0]}]
@@ -155,7 +288,7 @@ def generate_cyclonedx_sbom(root: Path, sbom_out: Path, apk_path: Path | None) -
                 cur_hashes.append(line.split("sha256:", 1)[1].strip())
         flush_pkg()
 
-    # Parse verified third-party assets from assets/third_party/THIRD_PARTY_LICENSES.md
+    # Parse verified third-party & generated assets from assets/third_party/THIRD_PARTY_LICENSES.md
     lic_path = root / "assets" / "third_party" / "THIRD_PARTY_LICENSES.md"
     if lic_path.is_file():
         for raw in lic_path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -166,17 +299,29 @@ def generate_cyclonedx_sbom(root: Path, sbom_out: Path, apk_path: Path | None) -
             if len(cols) != 6 or cols[0].lower() in {"pack", "csomag", "folder", "mappa"}:
                 continue
             pack, asset_rel, src_url, spdx_id, sha_hex, _date = cols
-            components.append(
-                {
-                    "type": "data",
-                    "group": pack,
-                    "name": asset_rel,
-                    "version": "1.0.0",
-                    "licenses": [{"license": {"id": spdx_id}}],
-                    "hashes": [{"alg": "SHA-256", "content": sha_hex.lower()}],
-                    "externalReferences": [{"type": "distribution", "url": src_url}],
-                }
-            )
+            comp: dict[str, Any] = {
+                "type": "data",
+                "group": pack,
+                "name": asset_rel,
+                "version": "1.0.0",
+                "licenses": [{"license": {"id": spdx_id}}],
+                "hashes": [{"alg": "SHA-256", "content": sha_hex.lower()}],
+            }
+            # Fix placeholder https://github.com/StudioHQ/<rel_path> URLs into real commit-pinned blob URLs
+            if src_url.startswith("https://github.com/StudioHQ/"):
+                rel_target = src_url[len("https://github.com/StudioHQ/") :].lstrip("/")
+                if repo_slug and re.fullmatch(r"[0-9a-f]{40}", git_sha):
+                    comp["externalReferences"] = [
+                        {
+                            "type": "distribution",
+                            "url": f"{server_url}/{repo_slug}/blob/{git_sha}/{rel_target}",
+                        }
+                    ]
+                else:
+                    comp["properties"] = [{"name": "studiohq:source_path", "value": rel_target}]
+            else:
+                comp["externalReferences"] = [{"type": "distribution", "url": src_url}]
+            components.append(comp)
 
     if apk_path and apk_path.is_file():
         apk_rel = apk_path.relative_to(root).as_posix()
@@ -184,7 +329,8 @@ def generate_cyclonedx_sbom(root: Path, sbom_out: Path, apk_path: Path | None) -
             {
                 "type": "application",
                 "name": apk_rel,
-                "version": "1.2.0",
+                "version": app_version,
+                "licenses": [{"license": {"id": "MIT"}}],
                 "hashes": [{"alg": "SHA-256", "content": sha256_file(apk_path)}],
             }
         )
@@ -198,7 +344,7 @@ def generate_cyclonedx_sbom(root: Path, sbom_out: Path, apk_path: Path | None) -
             "component": {
                 "type": "application",
                 "name": "studiohq-solar-drift-3d",
-                "version": "0.2.0",
+                "version": app_version,
                 "licenses": [{"license": {"id": "MIT"}}],
             },
         },
@@ -256,7 +402,6 @@ def parse_manifest_xmltree(xmltree_path: Path, build_variant: str = "debug") -> 
 
     txt = xmltree_path.read_text(encoding="utf-8", errors="replace")
 
-    # allowBackup
     m_backup = re.search(
         r"allowBackup\([^)]*\)\s*=\s*(true|false|\(type 0x12\)0x0|\(type 0x12\)0xffffffff)",
         txt,
@@ -269,11 +414,9 @@ def parse_manifest_xmltree(xmltree_path: Path, build_variant: str = "debug") -> 
         backup_val = None
         backup_status = "FAIL"
 
-    # targetSdkVersion
     m_target = re.search(r"targetSdkVersion\([^)]*\)\s*=\s*(\d+)", txt)
     target_sdk = int(m_target.group(1)) if m_target else 0
 
-    # usesCleartextTraffic
     m_clear = re.search(
         r"usesCleartextTraffic\([^)]*\)\s*=\s*(true|false|\(type 0x12\)0x0|\(type 0x12\)0xffffffff)",
         txt,
@@ -283,11 +426,9 @@ def parse_manifest_xmltree(xmltree_path: Path, build_variant: str = "debug") -> 
         clear_val = m_clear.group(1).lower() in {"true", "(type 0x12)0xffffffff"}
         clear_status = "PASS" if not clear_val else "FAIL"
     else:
-        # On Android API >= 28, omitted usesCleartextTraffic defaults to false
         clear_val = False if target_sdk >= 28 else None
         clear_status = "PASS" if target_sdk >= 28 else "FAIL"
 
-    # debuggable
     m_dbg = re.search(
         r"debuggable\([^)]*\)\s*=\s*(true|false|\(type 0x12\)0x0|\(type 0x12\)0xffffffff)",
         txt,
@@ -300,10 +441,8 @@ def parse_manifest_xmltree(xmltree_path: Path, build_variant: str = "debug") -> 
     if build_variant == "release":
         dbg_status = "PASS" if not dbg_val else "FAIL"
     else:
-        # Debug APK is expected to have debuggable=true; release debuggable=false is unverified locally
         dbg_status = "PASS" if dbg_val else "FAIL"
 
-    # uses-permission
     declared_perms = sorted(
         set(
             re.findall(
@@ -473,7 +612,12 @@ def main() -> int:
     wf_audit = audit_workflows(root)
     apk_path = (root / args.apk_path).resolve()
     sbom_path = (root / args.sbom_out).resolve()
-    sbom_rel, sbom_sha = generate_cyclonedx_sbom(root, sbom_path, apk_path if apk_path.is_file() else None)
+    sbom_rel, sbom_sha = generate_cyclonedx_sbom(
+        root,
+        sbom_path,
+        apk_path if apk_path.is_file() else None,
+        git_sha,
+    )
 
     binary_entries: list[dict[str, Any]] = []
     for artifact_name, pinned_sha in sorted(wf_audit.get("godot_pins", {}).items()):
@@ -491,8 +635,8 @@ def main() -> int:
     binary_sha_status = "PASS" if (len(wf_audit.get("godot_pins", {})) == 2 and apk_sha is not None) else "FAIL"
 
     in_github_actions = os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
-    slsa_uri = os.environ.get("STUDIOHQ_SLSA_ATTESTATION_URI") or None
-    if in_github_actions and slsa_uri:
+    slsa_uri = (os.environ.get("STUDIOHQ_SLSA_ATTESTATION_URI") or "").strip() or None
+    if in_github_actions and slsa_uri and GITHUB_ATTEST_URI_RE.fullmatch(slsa_uri):
         slsa_section = {"status": "PASS", "slsa_level": "SLSA_BUILD_L2", "attestation_uri": slsa_uri}
     else:
         slsa_section = {"status": "DISCONNECTED", "slsa_level": None, "attestation_uri": None}
