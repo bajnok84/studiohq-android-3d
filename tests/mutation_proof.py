@@ -162,13 +162,23 @@ def mutate_m06_license_firewall_nc(sandbox: Path) -> list[str]:
     lic_path = sandbox / "assets" / "third_party" / "THIRD_PARTY_LICENSES.md"
     if not lic_path.is_file():
         raise RuntimeError("Missing assets/third_party/THIRD_PARTY_LICENSES.md")
-    text = lic_path.read_text(encoding="utf-8")
-    if "CC0-1.0" not in text:
-        raise RuntimeError("Expected CC0-1.0 entry in THIRD_PARTY_LICENSES.md")
-    lic_path.write_text(text.replace("CC0-1.0", "CC-BY-NC-4.0", 1), encoding="utf-8")
+    lines = lic_path.read_text(encoding="utf-8").splitlines()
+    mutated = False
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if not stripped.startswith("|") or stripped.startswith("|---") or stripped.startswith("| ---"):
+            continue
+        cols = [c.strip().strip("` ") for c in stripped.strip("|").split("|")]
+        if len(cols) != 6 or cols[0].lower() in {"pack", "csomag", "folder", "mappa"}:
+            continue
+        if "CC0-1.0" in cols[3]:
+            lines[idx] = line.replace("CC0-1.0", "CC-BY-NC-4.0", 1)
+            mutated = True
+            break
+    if not mutated:
+        raise RuntimeError("Expected a 6-column table row with CC0-1.0 in THIRD_PARTY_LICENSES.md")
+    lic_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return []
-
-
 def mutate_m07_optical_albedo_blowout(sandbox: Path) -> list[str]:
     target = sandbox / "assets" / "third_party" / "pbr_textures" / "concrete_raw_albedo.png"
     if not target.is_file():
