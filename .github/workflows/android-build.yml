@@ -426,7 +426,7 @@ jobs:
             build/qa/qa_asset_report.json
           retention-days: 30
 
-  release_and_attest:
+    release_and_attest:
     name: Room 06 — SLSA Provenance Attestation & Release Dock
     needs: [preflight_and_qa, build_android]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -460,9 +460,129 @@ jobs:
           cat build/qa/ATTEST_SHA256SUMS.txt
 
       - name: Generate SLSA Build Provenance Attestation
+        id: slsa
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-checksums: build/qa/ATTEST_SHA256SUMS.txt
+
+            - name: Finalize SECURITY_ASSURANCE_REPORT with SLSA Provenance
+        env:
+          ATTEST_URL: ${{ steps.slsa.outputs.attestation-url }}
+          ATTEST_ID: ${{ steps.slsa.outputs.attestation-id }}
+          BUNDLE_PATH: ${{ steps.slsa.outputs.bundle-path }}
+          SERVER_URL: ${{ github.server_url }}
+          REPO_NAME: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          report_path = Path("build/qa/SECURITY_ASSURANCE_REPORT.json")
+          if not report_path.is_file():
+              print("::error::Missing build/qa/SECURITY_ASSURANCE_REPORT.json", file=sys.stderr)
+              sys.exit(1)
+
+          server = os.environ.get("SERVER_URL", "https://github.com").rstrip("/")
+          repo = os.environ.get("REPO_NAME", "").strip("/")
+          run_id = os.environ.get("RUN_ID", "").strip()
+
+          uri = os.environ.get("ATTEST_URL", "").strip()
+          if not uri:
+              aid = os.environ.get("ATTEST_ID", "").strip()
+              if aid and repo:
+                  uri = f"{server}/{repo}/attestations/{aid}"
+
+          if not uri:
+              bundle_raw = os.environ.get("BUNDLE_PATH", "").strip()
+              if bundle_raw and Path(bundle_raw).is_file():
+                  # Validate Sigstore JSON bundle without writing any host path (P0-02)
+                  json.loads(Path(bundle_raw).read_text(encoding="utf-8"))
+                  if repo and run_id:
+                      uri = f"{server}/{repo}/actions/runs/{run_id}"
+
+          if not re.fullmatch(r"^https://([a-z0-9-]+\.)*github\.com/.+$", uri):
+              print("::error::FAIL-CLOSED: Invalid GitHub SLSA attestation URI.", file=sys.stderr)
+              sys.exit(1)
+
+          data = json.loads(report_path.read_text(encoding="utf-8"))
+          ci = data.setdefault("ci_supply_chain", {})
+          ci["slsa_provenance"] = {
+              "status": "PASS",
+              "slsa_level": "SLSA_BUILD_L2",
+              "attestation_uri": uri,
+          }
+          if all(
+              v.get("status") == "PASS"
+              for k, v in ci.items()
+              if k != "status" and isinstance(v, dict)
+          ):
+              ci["status"] = "PASS"
+
+          data["disconnected_items"] = [
+              item
+              for item in data.get("disconnected_items", [])
+              if not (
+                  item.get("component") == "ci_supply_chain"
+                  and item.get("check") == "slsa_provenance"
+              )
+          ]
+
+          if (
+              not data["disconnected_items"]
+              and not data.get("unverified_items")
+              and data.get("overall_verdict") == "PASS_LOCAL_DISCONNECTED"
+          ):
+              data["overall_verdict"] = "PASS"
+
+          report_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          print(f"SLSA_FINALIZED: verdict={data['overall_verdict']} uri={uri}")
+          PY
+
+          data = json.loads(report_path.read_text(encoding="utf-8"))
+          ci = data.setdefault("ci_supply_chain", {})
+          ci["slsa_provenance"] = {
+              "status": "PASS",
+              "slsa_level": "SLSA_BUILD_L2",
+              "attestation_uri": uri,
+          }
+          if all(
+              v.get("status") == "PASS"
+              for k, v in ci.items()
+              if k != "status" and isinstance(v, dict)
+          ):
+              ci["status"] = "PASS"
+
+          data["disconnected_items"] = [
+              item
+              for item in data.get("disconnected_items", [])
+              if not (
+                  item.get("component") == "ci_supply_chain"
+                  and item.get("check") == "slsa_provenance"
+              )
+          ]
+
+          if not data["disconnected_items"] and data.get("overall_verdict") == "PASS_LOCAL_DISCONNECTED":
+              data["overall_verdict"] = "PASS"
+
+          report_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          print(f"SLSA_FINALIZED: verdict={data['overall_verdict']} uri={uri}")
+          PY
+
+      - name: Upload Attested QA & SBOM Artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: studiohq-qa-reports-attested
+          path: |
+            build/qa/SECURITY_ASSURANCE_REPORT.json
+            build/qa/sbom.cdx.json
+            build/qa/qa_asset_report.json
+            build/qa/ATTEST_SHA256SUMS.txt
+          retention-days: 30
 
       - name: Publish GitHub Release APK (Obtainium ready)
         if: github.event_name == 'push'
