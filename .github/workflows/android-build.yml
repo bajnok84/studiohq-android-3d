@@ -426,7 +426,7 @@ jobs:
             build/qa/qa_asset_report.json
           retention-days: 30
 
-    release_and_attest:
+ release_and_attest:
     name: Room 06 — SLSA Provenance Attestation & Release Dock
     needs: [preflight_and_qa, build_android]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -465,7 +465,7 @@ jobs:
         with:
           subject-checksums: build/qa/ATTEST_SHA256SUMS.txt
 
-            - name: Finalize SECURITY_ASSURANCE_REPORT with SLSA Provenance
+      - name: Finalize SECURITY_ASSURANCE_REPORT with SLSA Provenance
         env:
           ATTEST_URL: ${{ steps.slsa.outputs.attestation-url }}
           ATTEST_ID: ${{ steps.slsa.outputs.attestation-id }}
