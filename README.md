@@ -5,6 +5,39 @@
 **Active Vertical Slice — Solar Drift 3D (`com.studiohq.solardrift3d`):**
 A portrait (`1080×1920`) 1:1 metric (`1u = 1m`) one-thumb 3D hover-racer built to a strict **0% cartoon / human-eye optical PBR** baseline (`AgX` `tonemap_mode=4`, `35–50 mm` portrait camera `vFOV 42°–48°` / boost `<= 52°`, dielectric Albedo clamped to sRGB `30–240`, `NormalGL` + ORM + KTX2 VRAM compression, explicit `LOD0/LOD1/LOD2`, in-memory PCM audio synthesis, and `HU + EN` localization).
 
+## Verifiable Assurance & Live Proof
+
+Every build on `main` runs through a deterministic, zero-trust GitHub Actions pipeline covering optical mobile 3D rules, Android MASVS v2 hardening, CycloneDX 1.5 SBOM generation, SLSA Build L2 provenance (Sigstore/Rekor), and a 10-case sabotage mutation suite.
+
+| Assurance Layer | Status | Live Proof / Enforced Contract |
+| :--- | :---: | :--- |
+| **SLSA Build L2 Provenance** | PASS | [GitHub Attestation #88539246](https://github.com/bajnok84/studiohq-android-3d/attestations/88539246) (Sigstore + Rekor transparency log, APK + SBOM subjects) |
+| **Mutation Proof Suite** | 10/10 | `tests/mutation_proof.py` (Python 3 stdlib only): 10 isolated sabotage tests (`P0-01..04`, `OPT-01/04/05`, `MASVS`, `ASI-01/03`) — **100.0% kill rate** with dual exit-code + evidence check |
+| **Godot 4.7.2 Headless Tests** | 258/258 | `tests/run_tests.gd` — 0 failures, 0 Godot `ERROR` lines |
+| **Regression Rule Gate** | 21/21 | `P0-01`–`TEST-01` verified against Draft 2020-12 JSON Schema (`SECURITY_ASSURANCE_REPORT.schema.json`) |
+| **Supply Chain & SBOM** | PASS | 40-char SHA-pinned Actions, SHA-256 pinned Godot 4.7.2 binaries, CycloneDX 1.5 JSON SBOM (`ci-dev-toolchain` isolated with `runtime_required=false` + SPDX + SHA-256) |
+| **Mobile 3D Optical Gate** | PASS | Non-metal Albedo `sRGB 30–240`, AgX tonemap (`4`), portrait vFOV (`45°`/`52°`), NormalGL + 3-channel ORM + KTX2 (`mode=2`), `LOD0/LOD1/LOD2` binary GLB check, max 1 shadow light (2 cascades, `<=2048`) |
+| **Android MASVS v2** | PASS | `allowBackup=false`, `usesCleartextTraffic=false`, APK Signature Scheme v2 & v3 (`apksigner`), zero forbidden permissions |
+| **Agentic Guardrails** | PASS | Fail-closed PR lane isolation (`room:*`), `KILL_SWITCH.ON` guard, 0 PII / host-path leaks, 0 OWASP ASI06 prompt-injection signatures |
+
+### Honest Gaps (`unverified_items`)
+
+Debug CI builds intentionally report `overall_verdict: "PASS_LOCAL_DISCONNECTED"` with `disconnected_items: []` and two explicit `unverified_items` that cannot be proven inside a headless Linux VM:
+
+1. `release_apk_aab_gradle_keystore` — Signed Release APK/AAB requires CI keystore secrets.
+2. `android_arm64_60fps_profiling` — Physical `arm64-v8a` Android GPU 60 FPS profiling requires on-device hardware measurement.
+
+### Verify Locally (Zero External Dependencies)
+
+```bash
+# 1. Run the 10-case sabotage mutation proof suite (Python 3 stdlib only)
+python3 tests/mutation_proof.py
+
+# 2. Verify the published APK & SBOM against GitHub SLSA L2 provenance
+gh attestation verify StudioHQ-debug.apk --repo bajnok84/studiohq-android-3d
+gh attestation verify sbom.cdx.json --repo bajnok84/studiohq-android-3d
+```
+
 ## Key Studio Contracts & Documents
 
 | File | Purpose |
@@ -124,9 +157,10 @@ Open `docs/virtual_office.html` over a local static server (for automatic same-o
 
 ## 4. GitHub Actions CI, Supply Chain & Safety Guardrails
 
-Defined in `.github/workflows/android-build.yml` (**StudioHQ Android 3D QA & Build**):
+Defined in `.github/workflows/android-build.yml` (**StudioHQ Android 3D Zero-Trust QA & Build**):
 
-1. **Job 1 — `Room 06 — Pre-Flight, Lane & Asset QA Gate`:** Enforces `KILL_SWITCH.ON`, validates `studio_state.json`, runs `tools/check_mobile_assets.py --strict-godot` with fail-closed PR lane isolation, runs `gdlint`/`gdformat`, and emits `build/qa/qa_asset_report.json`.
-2. **Job 2 — `Room 06 — JDK 17 + Godot 4.7.2 Android APK & AAB`:** Pins **Temurin JDK 17**, runs headless `--import .` and automated tests, exports `"Android Debug APK"` (and on release trigger with secrets: `"Android Release APK"` + `"Android Release AAB"`, then shreds temporary keystores), and emits `build/qa/SECURITY_ASSURANCE_REPORT.json` (`PASS` / `PASS_LOCAL_DISCONNECTED` / `FAIL`).
-3. **Human `STOP-GATE`:** Google Play Internal Testing upload only runs on explicit human `workflow_dispatch` confirmation (`publish_play_internal=true`).
-4. **Emergency Kill Switch:** Create an empty root file `KILL_SWITCH.ON` or set repository variable `STUDIO_KILL_SWITCH=ON` to halt all automated workflows immediately.
+1. **Job 1 — `Room 06 — Pre-Flight, Lane & Asset QA Gate`:** Enforces `KILL_SWITCH.ON`, validates `studio_state.json`, runs `tools/check_mobile_assets.py --strict-godot` with fail-closed PR lane isolation, runs the 10-case `tests/mutation_proof.py` sabotage suite, runs `gdlint`/`gdformat`, and emits `build/qa/qa_asset_report.json`.
+2. **Job 2 — `Room 06 — JDK 17 + Godot 4.7.2 Android Build, MASVS v2 & SBOM`:** Pins **Temurin JDK 17** and SHA-256 verified **Godot 4.7.2-stable**, runs headless `--import .` and automated tests (`258/258`), exports `"Android Debug APK"` (and on release trigger with secrets: `"Android Release APK"` + `"Android Release AAB"`, then shreds temporary keystores), verifies Android MASVS v2 hardening (`apksigner` v2+v3, zero forbidden permissions), and emits `build/qa/sbom.cdx.json` (CycloneDX 1.5) and `build/qa/SECURITY_ASSURANCE_REPORT.json`.
+3. **Job 3 — `Room 06 — SLSA Provenance Attestation & Release Dock`:** On `main`, generates Sigstore/Rekor **SLSA Build L2** provenance attestations for the built APK and CycloneDX SBOM, finalizes `SECURITY_ASSURANCE_REPORT.json` with the live attestation URI, uploads `studiohq-qa-reports-attested`, and publishes the Obtainium-ready GitHub Release.
+4. **Human `STOP-GATE`:** Google Play Internal Testing upload only runs on explicit human `workflow_dispatch` confirmation (`publish_play_internal=true`).
+5. **Emergency Kill Switch:** Create an empty root file `KILL_SWITCH.ON` or set repository variable `STUDIO_KILL_SWITCH=ON` to halt all automated workflows immediately.
